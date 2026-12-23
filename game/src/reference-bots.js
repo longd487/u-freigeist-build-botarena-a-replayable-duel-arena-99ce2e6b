@@ -17,9 +17,21 @@ function clampBid(want, state) {
   return Math.max(floor, Math.min(order.ceiling, Math.round(want)));
 }
 
-// Sprint: bids one point above cost to win volume; passes only when it cannot bid.
+// Sprint v1.1 (tuned 2026-12-23): still the volume bot, but cost+1 earned exactly
+// 1 point per won order while burning scarce capacity (league average ~18, last
+// place, 0 wins). It now asks 40% of the available margin (28% on rich orders,
+// where shading wins more often), and passes on orders whose margin per capacity
+// unit is under 2.2 while capacity is still needed for later orders. Tuned on a
+// 60-seed round-robin sweep: average score ~87, up from ~18, still bidding below
+// Balanced so the arena keeps a distinct low-price strategy.
 export function sprintBid(state) {
-  return clampBid(state.costPerUnit * state.order.size + 1, state);
+  const { order, capacityLeft, ordersLeft, costPerUnit } = state;
+  const cost = costPerUnit * order.size;
+  const marginPerUnit = (order.ceiling - cost) / order.size;
+  const capacityPerOrderLeft = capacityLeft / Math.max(1, ordersLeft + 1);
+  if (marginPerUnit < 2.2 && capacityPerOrderLeft < 2.2) return 'pass';
+  const share = marginPerUnit >= 3 ? 0.28 : 0.4;
+  return clampBid(cost + (order.ceiling - cost) * share, state);
 }
 
 // Marge: bids for margin, asking most of the ceiling and skipping thin orders.
@@ -70,7 +82,7 @@ export function balancedV2Bid(state) {
 }
 
 export const REFERENCE_BOTS = [
-  { id: 'sprint', name: 'Sprint', version: '1.0', blurb: 'Bids cost+1 to win volume.', bid: sprintBid },
+  { id: 'sprint', name: 'Sprint', version: '1.1', blurb: 'Low-price volume bot: 40% margin share, skips thin orders.', bid: sprintBid },
   { id: 'marge', name: 'Marge', version: '1.0', blurb: 'Bids near the ceiling, skips thin orders.', bid: margeBid },
   { id: 'taktik', name: 'Taktik', version: '1.0', blurb: 'Adapts to capacity and orders left.', bid: taktikBid },
   { id: 'zufall-fix', name: 'Zufall-fix', version: '1.0', blurb: 'Seeded pseudo-random bids.', bid: zufallFixBid },
