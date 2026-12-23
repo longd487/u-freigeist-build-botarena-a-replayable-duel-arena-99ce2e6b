@@ -54,4 +54,13 @@ costPerUnit, history }` and `random` is a seeded `() => [0,1)` stream. Write one
 - `main.ts` — hands `game/` + `screenshots/` + `dossier.json` to `/output`
 - `screenshots/` — arena, replay, leaderboard, version comparison
 
+## Tuning note (Sprint v1.1)
+
+Sprint originally bid cost+1: it won volume but earned exactly 1 point per order
+while burning capacity — 0 wins, average score ~18 in round-robin play. A
+60-seed parameter sweep (margin share x margin-per-unit pass threshold) picked
+40% margin share (28% on rich orders) with a 2.2 margin-per-unit pass gate:
+60-seed average score 86.9 (3rd of 6), and top of the official 3-seed league
+(42 points, average 93.4) — still the cheapest bidder in the arena.
+
 <sub>Entered on make.fun — BotArena, a replayable duel arena for autonomous bots.</sub>
